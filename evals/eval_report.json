@@ -1,60 +1,16 @@
 {
-  "summary": "4/4 PASSED",
-  "results": [
-    {
-      "id": "EVAL-01",
-      "name": "NON_BLOCKING Tool Declarations & CRM/WorldTracer/EU261 Engine",
-      "passed": true,
-      "details": "Verified 4/4 tools declare behavior=\"NON_BLOCKING\"; PNR=LH8942X, BagTag=0220-774910-PRIO, EU261 Art.7=false, Art.9=true.",
-      "metrics": {
-        "toolCount": 4,
-        "allNonBlocking": true
-      },
-      "timestamp": "2026-09-18T05:27:23.078Z"
-    },
-    {
-      "id": "EVAL-02",
-      "name": "Visual OCR Verification of Generated Boarding Pass & IRROPS Hotel Receipt Props",
-      "passed": true,
-      "details": "OCR extracted PNR(LH8942X)=true, BagTag(0220-774910-PRIO)=true, PIR(FRALH44912)=true, SheratonFolio(EUR 245)=true.",
-      "metrics": {
-        "hasPnr": true,
-        "hasBagTag": true,
-        "hasPir": true,
-        "hasHotel": true
-      },
-      "timestamp": "2026-09-18T05:27:31.320Z"
-    },
-    {
-      "id": "EVAL-03",
-      "name": "Gemini 3.8 Live Extended Thinking WebSocket Protocol, Video Frame & NON_BLOCKING Tool Lifecycle",
-      "passed": true,
-      "details": "SessionInit=true, AudioChunks=60, ToolsCalled=[scan_boarding_pass_and_bag_tag, search_star_alliance_partner_flights, evaluate_eu261_and_vip_entitlement], sawInProgress=true, sawIdle=false.",
-      "metrics": {
-        "sessionInitialized": true,
-        "audioChunksReceived": 60,
-        "toolsTriggered": [
-          "scan_boarding_pass_and_bag_tag",
-          "search_star_alliance_partner_flights",
-          "evaluate_eu261_and_vip_entitlement"
-        ],
-        "sawInProgressStatus": true,
-        "sawIdleStatus": false
-      },
-      "timestamp": "2026-09-18T05:27:55.323Z"
-    },
-    {
-      "id": "EVAL-04",
-      "name": "Multi-Rule Legal & VIP Reasoning Rubric (EU261 Art. 5(3) vs Art. 9 + Star Alliance Gold + Morning Rebooking)",
-      "passed": true,
-      "details": "Verified all 4 reasoning rubrics: Art.5(3) Exemption=true, Art.9 €245 Hotel Care=true, VIP $350 + Priority Bag=true, Morning LH400/UA8840=true.",
-      "metrics": {
-        "art5_3_weather_exemption": true,
-        "art9_right_to_care_hotel": true,
-        "vip_goodwill_350_and_bag": true,
-        "morning_flight_lh400": true
-      },
-      "timestamp": "2026-09-18T05:28:10.843Z"
-    }
-  ]
+  "summary": "PENDING_LIVE_API_RUN (7/7 offline unit tests passed via `npm run test:unit`)",
+  "note": "Legacy Gemini 3.8 evaluation results were removed during the Gemini 4 Live migration. Run `npm run eval` with a valid GEMINI_API_KEY in `.env` to record live Gemini 4 API telemetry for EVAL-01 through EVAL-07.",
+  "models": {
+    "live": "gemini-4-live",
+    "liveTranslate": "gemini-4-live-translate",
+    "ocrJudge": "gemini-4-hydrogen"
+  },
+  "apiVersion": "v1beta",
+  "offlineUnitTests": {
+    "command": "npm run test:unit",
+    "summary": "7/7 PASSED",
+    "verifiedAt": "2026-12-04T15:52:49.000Z"
+  },
+  "results": []
 }

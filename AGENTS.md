@@ -2,22 +2,39 @@
 
 ## 1. Project Overview
 
-**Repository**: `google-live-38-extended` (`gemini-38-live-extended-thinking-concierge`)  
+**Repository**: `google-live-38-extended` (`gemini-4-live-concierge`)  
 **Domain**: Tier-3 Enterprise Airline Contact Center VIP Concierge (Star Alliance / Lufthansa / United 1K IRROPS Escalation)
 
 > **Disclaimer**: All airline names, hotel brands, loyalty programs, flight numbers, PNRs, baggage records, and receipts in this project are **fictitious/synthetic and provided strictly for technical demonstration purposes**.
 
-This project is an end-to-end reference architecture demonstrating **Gemini 3.8 Live Extended Thinking (`gemini-3.8-live-extended-thinking`)** alongside **`gemini-3.8-live`** (standard ultra-low-latency Live model without extended thinking) and **`gemini-3.8-flash`** (multimodal OCR and LLM rubric evaluation).
+This project is a flagship reference architecture demonstrating **Gemini 4 Live (`gemini-4-live`)**, **Gemini 4 Live Translate (`gemini-4-live-translate`)**, and **Gemini 4 Hydrogen (`gemini-4-hydrogen`)** on the Gemini API **`v1beta`** endpoint with **`@google/genai@^3.7.0`**.
 
 ### Core Capabilities Demonstrated
-1. **Continuous Hands-Free Live Video Stream (`realtimeInput.video` @ 1–2 FPS)**:
-   - Streams live webcam JPEG frames over `BidiGenerateContent` WebSockets as soon as the upstream `setupComplete` handshake finishes.
-   - Extracts passenger PNR (`LH8942X`), flight (`LH401`), priority baggage tag (`0220-774910-PRIO`), PIR claim (`FRALH44912`), and hotel folio amount (`EUR 245.00`) directly from printed airport documents held up to the camera—even when the user does not speak those identifiers aloud.
-2. **Asynchronous Dual-Track Execution (`interaction_status` + Spoken Fillers)**:
-   - **Track 1 (Immediate Spoken Conversational Filler)**: While `interaction_status` is `"IN_PROGRESS"`, the concierge ("Aria") immediately speaks a context-aware acknowledgment and asks clarifying questions (e.g., morning vs. evening departure, window vs. aisle seat) to eliminate dead air.
-   - **Track 2 (Parallel Background Extended Thinking & `NON_BLOCKING` Tools)**: Concurrently executes 4 `behavior: "NON_BLOCKING"` tools backed by SQLite + BigQuery + Firestore and reconciles multi-clause legal policies (`thinkingConfig.thinkingLevel: "HIGH" | "MEDIUM" | "LOW"`).
-3. **Multi-Clause Legal & VIP Policy Reasoning**:
-   - Distinguishes between **EU261 Article 5(3)** (extraordinary weather `WX84` exempts the €600 Article 7 statutory cash penalty) and **EU261 Article 9** (mandatory "Right to Care" requires 100% reimbursement of the €245.00 Sheraton Frankfurt Hotel receipt + €45.00 meal voucher regardless of weather), combined with **Star Alliance Gold / United 1K / Senator** goodwill overrides ($350 USD voucher + 25,000 bonus miles + Senator Lounge access + automatic WorldTracer priority bag transfer).
+1. **Unified `gemini-4-live` Endpoint (`thinkingConfig.thinkingLevel`)**:
+   - Single WebSocket endpoint (`BidiGenerateContent` `v1beta`) replacing separate fast vs. extended-thinking models.
+   - `MINIMAL` (fast default mode, ~0.39s TTFA, `turnComplete` lifecycle) vs. `LOW` | `MEDIUM` | `HIGH` (background reasoning with `includeThoughts: true`, `interactionStatus: IN_PROGRESS → IDLE`, `NON_BLOCKING` tools only).
+   - `thinkingBudget` and `XHIGH` are **not** supported on `gemini-4-live`.
+   - `proactiveAudio` is permanently enabled (**never** send `proactiveAudio: false`). `enableAffectiveDialog` is removed (**never** send it).
+2. **Proactive Video (`proactivity.proactiveVideo: true`, max 1 FPS)**:
+   - Streams live webcam or sample-prop JPEG frames (`realtimeInput.video`) after `setupComplete`.
+   - Unprompted detection of printed boarding pass `LH8942X` (`LH401`, `WX84`, bag tag `0220-774910-PRIO`) and Sheraton Frankfurt hotel receipt (`EUR 245.00`, PIR `FRALH44912`).
+3. **Dual-Mode `gemini-4-live-translate` (`/ws/translate`, 70+ Languages)**:
+   - **Parallel Sidecar Translator**: Downsamples Aria's `24kHz` PCM output to `16kHz` PCM in `100ms` chunks (`1,600` samples / `3,200` bytes) and streams concurrently into `gemini-4-live-translate` with default **instant voice replication** (omitting `speechConfig`).
+   - **Dedicated Gate-Desk Interpreter Workspace**: Face-to-face speakerphone translation with **automatic echo reduction**, `echoTargetLanguage` toggle, instant replication vs. preset voice picker, and setup-only aviation glossary (`systemInstruction`).
+   - **Audio-Only Constraint**: `/ws/translate` rejects custom `voice_...` / `voicekey_...` IDs (`400 INVALID_ARGUMENT` upstream) and strips `tools`, `thinkingConfig`, `proactivity`, `realtimeInput.video`, `realtimeInput.text`, `clientContent`, and `contextUpdate`.
+4. **Mid-Session Context Updates (`BidiGenerateContentContextUpdate`)**:
+   - 4 workflow phases (**Triage & Full**, **EU261 Legal Audit**, **VIP Supervisor Escalation**, **Post-Rebooking Lounge Guide**) hot-swap `systemInstruction` and `tools` without reconnecting.
+   - **Wire schema requirement**: Per `@google/genai@3.7.0`, `contextUpdate.tools` **must** be wrapped in `{ tools: Tool[] }` (presence wrapper distinguishing unset vs. clear-all `[]`). Updating preamble invalidates the session prefix cache.
+5. **Extended Voice Library (2,000+ Preset Voices) & Tier-3 Custom Voice Replication**:
+   - `GET /api/voices` proxies `GET /v1beta/voices?type=prebuilt` server-side with a 5-minute TTL cache.
+   - `gemini-4-live` routes prebuilt names to `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName` and Tier-3 replicated `voice_...` / stateless 7-day `voicekey_...` IDs to `speechConfig.voiceConfig.voice`, plus optional `speechConfig.languageCode`.
+6. **Production Resilience, Approval Gate & Multi-Clause Policy Reasoning**:
+   - Low-latency `AudioWorkletNode` (`public/pcm-capture-worklet.js`, exact 100ms 16kHz PCM16 chunks).
+   - Barge-in playback flush (`serverContent.interrupted`) + `toolCallCancellation` suppression of stale `NON_BLOCKING` `toolResponse` frames.
+   - Optional human-in-the-loop **Approval Gate** pausing `issue_rebooking_and_compensation_package` until operator click approval.
+   - `contextWindowCompression` (`"25000"` → `"8000"` sliding window) & `sessionResumption` (`goAway` auto-reconnect).
+   - Dual EU261 rule support: **`WX84`** (weather — Art. 7 €600 exempt under Art. 5(3); Art. 9 €245 hotel + €45 meals mandatory) and **`MX12`** (carrier-controlled technical fault — Art. 7 €600 eligible) + Star Alliance Gold / 1K override (\$350 USD voucher + 25,000 bonus miles).
+   - SynthID imperceptible watermark on all synthesized audio streams.
 
 ---
 
@@ -25,27 +42,31 @@ This project is an end-to-end reference architecture demonstrating **Gemini 3.8 
 
 | File / Directory | Purpose |
 | :--- | :--- |
-| [`server.js`](server.js) | Express HTTP server + `/ws/live` WebSocket proxy (`BidiGenerateContent` `v1alpha`). Implements environment-driven authentication gate (`/auth/login`, `/auth/logout`, `concierge_session` cookie + HTTP Basic Auth), `setupComplete` video frame gating, and concurrent `NON_BLOCKING` tool dispatch. |
-| [`src/crm_tools.js`](src/crm_tools.js) | Declares the 4 `behavior: "NON_BLOCKING"` tool schemas (`scan_boarding_pass_and_bag_tag`, `search_star_alliance_partner_flights`, `evaluate_eu261_and_vip_entitlement`, `issue_rebooking_and_compensation_package`), system instructions (`CONCIERGE_SYSTEM_INSTRUCTION`), and tool execution handlers. |
-| [`src/database_backend.js`](src/database_backend.js) | Dual-engine relational + cloud persistence layer. Runs parameterized ACID SQL queries (`SELECT`, `INSERT`, `UPDATE`) on local SQLite (`data/concierge_enterprise.db` in WAL mode) and automatically syncs with Google Cloud BigQuery (`star_alliance_concierge` in `US`) and Cloud Firestore (`concierge_rebookings` in `nam5`) when ADC is available. |
-| [`src/seed_gcp_backend.js`](src/seed_gcp_backend.js) | CLI provisioning script (`npm run seed:gcp`) that creates and seeds the BigQuery dataset/tables and Firestore collection in `process.env.GCP_PROJECT_ID`. |
-| [`public/index.html`](public/index.html) | Split-screen enterprise UI featuring a 440px live camera viewport, live model switcher (`gemini-3.8-live-extended-thinking` vs. `gemini-3.8-live`), `thinkingLevel` selector (`HIGH`/`MEDIUM`/`LOW`), FPS selector (`1 FPS`/`2 FPS`), real-time `interaction_status` telemetry HUD, and collapsible SQL/BigQuery/Firestore transaction logs. |
-| [`public/samples/printable-demo-kit.html`](public/samples/printable-demo-kit.html) | Printable high-contrast airport prop kit (Lufthansa Boarding Pass + Priority Bag Tag `LH8942X`, Frankfurt IRROPS & Sheraton Hotel Receipt `EUR 245.00`, and Nano Banana architecture/sequence diagrams). |
-| [`evals/run_evals.js`](evals/run_evals.js) | Automated 4-stage evaluation runner (`npm run eval`) testing schema & SQL integrity (`EVAL-01`), `gemini-3.8-flash` OCR accuracy (`EVAL-02`), live WebSocket video/audio/tool lifecycle (`EVAL-03`), and LLM-as-a-Judge policy rubric verification (`EVAL-04`). |
-| [`evals/eval_report.json`](evals/eval_report.json) | Persisted JSON output of the 4-stage evaluation run (`4/4 PASSED`). Note: in `EVAL-03`, `sawInProgressStatus: true` and `sawIdleStatus: false` are recorded because the 24-second evaluation window captures session initialization, 60 streaming 24kHz audio chunks, and parallel `NON_BLOCKING` tool execution while the multi-tool spoken synthesis is still actively streaming. |
-| [`Dockerfile`](Dockerfile) & [`.dockerignore`](.dockerignore) | Container image specification (`node:22-bookworm-slim` with `python3 make g++` for native Linux compilation of `better-sqlite3`). Excludes local macOS `node_modules/` to prevent `invalid ELF header` errors on Cloud Run. |
-| `DEMO_TALKING_SCRIPT.md` | **Local-only** personal stage talking script. Explicitly listed in [`.gitignore`](.gitignore) and must **never** be committed or pushed to the public GitHub repository. |
+| [`server.js`](server.js) | Express HTTP server + `createAppServer()` factory multiplexing `/ws/live` (`gemini-4-live`) and `/ws/translate` (`gemini-4-live-translate`) via `noServer: true` on `BidiGenerateContent` **`v1beta`**. Implements auth gate (`/auth/login`, `/auth/logout`, `concierge_session` HMAC cookie + HTTP Basic Auth), `/api/health`, `/api/config`, `/api/voices` proxy, `/api/db-state`, `/api/reset-demo`, `contextUpdate` forwarding, `toolCallCancellation`, approval gate, and `sessionResumption` / `goAway` handling. |
+| [`src/live_protocol.js`](src/live_protocol.js) | Pure, unit-tested builders & validators for `gemini-4-live` setup frames, `gemini-4-live-translate` setup frames, protobuf-wrapped `BidiGenerateContentContextUpdate`, voice routing (`prebuiltVoiceConfig` vs `voice`), and `/ws/translate` audio-only frame filtering. |
+| [`src/crm_tools.js`](src/crm_tools.js) | Declares the 4 `behavior: "NON_BLOCKING"` CRM/WorldTracer/EU261 tools, `WORKFLOW_PHASES` (4 mid-session `contextUpdate` personas/toolsets), `buildConciergeSystemInstruction()` (with Proactive Video addendum), `DEFAULT_TRANSLATION_GLOSSARY`, 70+ `TRANSLATION_LANGUAGES`, `QUICK_PRESET_VOICES`, `REGIONAL_ACCENT_CODES`, and `VAD_PRESETS`. |
+| [`src/database_backend.js`](src/database_backend.js) | Dual-engine persistence layer: parameterized ACID SQLite (`data/concierge_enterprise.db` in WAL mode, seeded with `LH8942X`, 3 Star Alliance flights, and `WX84` + `MX12` EU261 rules) syncing with BigQuery (`US`) and Firestore (`nam5`) when ADC is active, plus `resetDemoPassengerRecord()`. |
+| [`src/seed_gcp_backend.js`](src/seed_gcp_backend.js) | CLI provisioning script (`npm run seed:gcp`) creating & seeding BigQuery tables (`WX84` & `MX12`) and Firestore collection in `process.env.GCP_PROJECT_ID`. |
+| [`public/index.html`](public/index.html), [`public/styles.css`](public/styles.css), [`public/app.js`](public/app.js) | Flagship two-workspace UI (**VIP Concierge** + **Gate Interpreter**) with unified `thinkingLevel` switcher, Proactive Video toggle, Approval Gate card, parallel Live Translation Sidecar ribbon, Search Live-inspired flight/EU261/grounding cards, mid-session Workflow Phases tab, slide-over Voices & Telephony VAD drawer, TTFA & Start-Offset HUD, and filterable protocol telemetry terminal. |
+| [`public/pcm-capture-worklet.js`](public/pcm-capture-worklet.js) | `AudioWorkletProcessor` emitting exact `100ms` (`1,600`-sample) mono 16-bit PCM frames at `16kHz` with linear resampling and RMS metering. |
+| [`public/samples/printable-demo-kit.html`](public/samples/printable-demo-kit.html) | Printable high-contrast airport prop kit (`sample-fra-boarding-pass-slip.jpg`, `sample-fra-hotel-pir-receipt.jpg`), Google Cloud Architecture Center diagrams (`architecture-topology-gemini-4.png`, `dual-track-sequence-gemini-4.png` + `.svg` sources), 3-act script, and 5-language Gate Interpreter test phrases. |
+| [`evals/run_unit_tests.js`](evals/run_unit_tests.js) | Deterministic offline unit & integration test suite (`npm run test:unit`, 7 tests, zero API key required) using local mock upstream WebSocket & Voices REST servers. |
+| [`evals/run_evals.js`](evals/run_evals.js) | Live 8-stage Gemini 4 evaluation suite (`npm run eval`, requires `GEMINI_API_KEY`) writing to `evals/eval_report.json`. |
+| [`Dockerfile`](Dockerfile) & [`.dockerignore`](.dockerignore) | Container image specification (`node:22-bookworm-slim` matching `@google/genai@^3.7.0` Node ≥22 requirement, with `python3 make g++` for `better-sqlite3`). |
+| `DEMO_TALKING_SCRIPT.md` | **Local-only** personal stage talking script. Listed in [`.gitignore`](.gitignore) and must **never** be committed or pushed. |
 
 ---
 
 ## 3. Environment Variables & Configuration
 
-Configure runtime settings via `.env` locally (copied from [`.env.example`](.env.example)) or via Cloud Run runtime environment variables:
+Configure runtime settings via `.env` (copied from [`.env.example`](.env.example)) or Cloud Run env vars:
 
 ```ini
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_LIVE_MODEL=gemini-3.8-live-extended-thinking
-GEMINI_FLASH_MODEL=gemini-3.8-flash
+GEMINI_LIVE_MODEL=gemini-4-live
+GEMINI_LIVE_TRANSLATE_MODEL=gemini-4-live-translate
+GEMINI_OCR_MODEL=gemini-4-hydrogen
+GEMINI_API_VERSION=v1beta
 GCP_PROJECT_ID=your-gcp-project-id
 BQ_DATASET=star_alliance_concierge
 APP_AUTH_USER=your_test_username_here
@@ -54,40 +75,34 @@ PORT=3080
 ```
 
 ### Authentication Protection Behavior (`server.js`)
-- When **both** `APP_AUTH_USER` and `APP_AUTH_PASS` are defined in the environment:
-  - Unauthenticated browser requests to `/` or static assets receive an HTTP `401` response rendering the built-in dark-themed Sign-In screen (`POST /auth/login`).
-  - Unauthenticated requests to `/api/*` receive HTTP `401` with `WWW-Authenticate: Basic realm="Gemini 3.8 Live Concierge"`.
-  - Unauthenticated WebSocket upgrade connections to `/ws/live` are rejected with close code `1008` (`Unauthorized`).
-  - Authenticated sessions are maintained via an `HttpOnly` HMAC-signed cookie (`concierge_session`) or standard `Authorization: Basic ...` headers.
-- When `APP_AUTH_USER` or `APP_AUTH_PASS` is unset (e.g., local development without auth vars), the app runs in open local mode so `npm run eval` and local testing work seamlessly.
+- When **both** `APP_AUTH_USER` and `APP_AUTH_PASS` are defined:
+  - Unauthenticated requests to `/` or static assets receive HTTP `401` rendering the Sign-In screen (`POST /auth/login`).
+  - Unauthenticated requests to `/api/*` receive HTTP `401` with `WWW-Authenticate: Basic realm="Gemini 4 Live Concierge"`.
+  - Unauthenticated WebSocket upgrades to `/ws/live` or `/ws/translate` are closed with code `1008` (`Unauthorized`).
+- When unset, the app runs in open local mode so `npm run test:unit`, `npm run eval`, and local demos work seamlessly.
 
 ---
 
 ## 4. Cloud Run Deployment Guidelines
 
-When deploying or updating the service on Google Cloud Run:
+Always include `--session-affinity` and `--timeout=3600` for bidirectional `/ws/live` and `/ws/translate` WebSockets (plus `--no-invoker-iam-check` if org policy blocks `allUsers`):
 
-1. **WebSocket & Session Affinity Flags**:
-   Always include `--session-affinity` and `--timeout=3600` so bidirectional `/ws/live` streams are not prematurely terminated by the load balancer.
-2. **Organization Policy & Public Login Gate Reachability**:
-   In environments where `iam.allowedPolicyMemberDomains` blocks `allUsers` IAM bindings, use `--no-invoker-iam-check` on the Cloud Run service so external browsers can reach the application's built-in `/auth/login` gate:
-   ```bash
-   gcloud run deploy gemini-live-38-concierge \
-     --source . \
-     --region=us-central1 \
-     --allow-unauthenticated \
-     --no-invoker-iam-check \
-     --session-affinity \
-     --timeout=3600 \
-     --set-env-vars="GEMINI_API_KEY=<KEY>,APP_AUTH_USER=<USER>,APP_AUTH_PASS=<PASS>,GCP_PROJECT_ID=<PROJECT_ID>"
-   ```
+```bash
+gcloud run deploy gemini-live-4-concierge \
+  --source . \
+  --region=us-central1 \
+  --allow-unauthenticated \
+  --no-invoker-iam-check \
+  --session-affinity \
+  --timeout=3600 \
+  --set-env-vars="GEMINI_API_KEY=<KEY>,GEMINI_LIVE_MODEL=gemini-4-live,GEMINI_LIVE_TRANSLATE_MODEL=gemini-4-live-translate,GEMINI_OCR_MODEL=gemini-4-hydrogen,APP_AUTH_USER=<USER>,APP_AUTH_PASS=<PASS>,GCP_PROJECT_ID=<PROJECT_ID>"
+```
 
 ---
 
 ## 5. Strict Security & Git Hygiene Rules for Agents
 
-Whenever modifying or pushing changes in this repository, agents **MUST** enforce these rules:
-1. **Zero Secrets in Git**: Never commit `.env`, `GEMINI_API_KEY`, `GITHUB_PAT`, or `APP_AUTH_USER` / `APP_AUTH_PASS` test credentials to any tracked file or commit message.
-2. **No Hardcoded Real GCP Project IDs**: Always use `<YOUR_GCP_PROJECT_ID>` or `your-gcp-project-id` as the default fallback in source code and documentation; inject the real project ID strictly via `process.env.GCP_PROJECT_ID`.
-3. **Never Push `DEMO_TALKING_SCRIPT.md`**: Keep `DEMO_TALKING_SCRIPT.md` in [`.gitignore`](.gitignore) as a local-only file.
-4. **Preserve Accurate Evaluation Telemetry**: Ensure any documentation of `evals/eval_report.json` accurately reflects the recorded metrics (specifically that `EVAL-03` verifies `sawInProgressStatus: true` and `60` audio chunks + 3 `NON_BLOCKING` tools within the 24s window while `sawIdleStatus` is `false`).
+1. **Zero Secrets in Git**: Never commit `.env`, `GEMINI_API_KEY`, `GITHUB_PAT`, or `APP_AUTH_USER` / `APP_AUTH_PASS` credentials to any tracked file or commit message.
+2. **No Hardcoded Real GCP Project IDs**: Always use `<YOUR_GCP_PROJECT_ID>` or `your-gcp-project-id` as the default fallback in source code and docs; inject real IDs strictly via `process.env.GCP_PROJECT_ID`.
+3. **Never Push `DEMO_TALKING_SCRIPT.md`**: Keep `DEMO_TALKING_SCRIPT.md` in [`.gitignore`](.gitignore).
+4. **Accurate Evaluation Telemetry Only**: Never fabricate live Gemini API evaluation results in `evals/eval_report.json` when running without `GEMINI_API_KEY`. Clearly distinguish offline `npm run test:unit` runs from live `npm run eval` runs.

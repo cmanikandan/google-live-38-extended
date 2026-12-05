@@ -1,154 +1,161 @@
-# Gemini 3.8 Live (`gemini-3.8-live-extended-thinking` & `gemini-3.8-live`) + `gemini-3.8-flash` — Enterprise Multimodal Showcase
+# Gemini 4 Live (`gemini-4-live`) & Gemini 4 Live Translate (`gemini-4-live-translate`) — Enterprise Multimodal Showcase
 
-> **Principal Architect Reference Implementation:** Side-by-side comparison and live enterprise orchestration of **`gemini-3.8-live-extended-thinking`** (Extended Thinking + Spoken Conversational Fillers + `interaction_status` State Machine) vs. **`gemini-3.8-live`** (Standard Ultra-Low-Latency Live Model without Extended Thinking), paired with **`gemini-3.8-flash`** for multimodal visual evaluation and backed by **Google Cloud BigQuery (`US`) + Cloud Firestore (`nam5`) + SQLite ACID**.
+> **Principal Architect Reference Implementation:** Full flagship Tier-3 airline contact center VIP concierge showcasing the unified **`gemini-4-live`** model (fast `MINIMAL` mode + background extended thinking `LOW`/`MEDIUM`/`HIGH` on a single `v1beta` endpoint, **Proactive Video**, **2,000+ preset voices** + Tier-3 custom voice replication, mid-session **`BidiGenerateContentContextUpdate`**, upgraded telephony VAD, `toolCallCancellation`, and human-in-the-loop approval gates), paired with **`gemini-4-live-translate`** (**70+ languages**, parallel sidecar translator + dedicated gate-desk simultaneous interpreter, instant voice replication, and automatic echo reduction), **`gemini-4-hydrogen`** for multimodal OCR & LLM rubric evaluation, and **Google Cloud BigQuery (`US`) + Cloud Firestore (`nam5`) + SQLite ACID (WAL)**.
 
 > [!IMPORTANT]
 > **Disclaimer — For Demonstration Purposes Only:**  
-> All airline names, alliance names, hotel brands, loyalty tiers (e.g., Star Alliance, Lufthansa, United Airlines, Swiss, Sheraton, WorldTracer), flight numbers (`LH401`, `LH400`, `UA961`), PNR codes (`LH8942X`), baggage tags (`0220-774910-PRIO`), passenger records, and policy scenarios featured in this repository are **entirely synthetic and used strictly for technical demonstration and educational purposes**. This project is not affiliated with, endorsed by, or connected to any real airline, hotel, or aviation organization.
+> All airline names, alliance names, hotel brands, loyalty tiers (e.g., Star Alliance, Lufthansa, United Airlines, Sheraton, WorldTracer), flight numbers (`LH401`, `LH400`, `UA961`, `LH404`), PNR codes (`LH8942X`), baggage tags (`0220-774910-PRIO`), passenger records, and policy scenarios featured in this repository are **entirely synthetic and used strictly for technical demonstration and educational purposes**. This project is not affiliated with, endorsed by, or connected to any real airline, hotel, or aviation organization.
 
 ---
 
-## 📚 Official Documentation, Model References & Blogs
+## Official Documentation, Announcement & Model References
 
-* **Gemini 3.8 Live Extended Thinking — Official Model Documentation:**
-  [https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live-extended-thinking](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live-extended-thinking)
-* **Gemini 3.8 Live (Standard Live Model without Extended Thinking) — Model Overview:**
-  [https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live)
-* **Gemini Live API — Extended Thinking, Verbal Fillers & `interaction_status` Guide:**
-  [https://ai.google.dev/gemini-api/docs/live-api/thinking](https://ai.google.dev/gemini-api/docs/live-api/thinking)
-* **Gemini Live API — Bidirectional WebSocket (`BidiGenerateContent`) Audio & Video Streaming:**
-  [https://ai.google.dev/gemini-api/docs/live-api](https://ai.google.dev/gemini-api/docs/live-api)
-* **Gemini Live API — Asynchronous Function Calling (`behavior: "NON_BLOCKING"`) & Search Grounding:**
-  [https://ai.google.dev/gemini-api/docs/live-api/tools](https://ai.google.dev/gemini-api/docs/live-api/tools)
-* **Gemini 3.8 Flash & Multimodal Model Family Overview:**
-  [https://ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models)
-* **Google AI for Developers Blog — Real-Time Multimodal Agents & Extended Thinking:**
-  [https://developers.googleblog.com/en/search/?q=Gemini+Live+API](https://developers.googleblog.com/en/search/?q=Gemini+Live+API)
-
----
-
-## 🚀 What We Are Showcasing: `gemini-3.8-live-extended-thinking` vs. `gemini-3.8-live`
-
-In real-time voice and video AI architectures (`BidiGenerateContent`), architects must choose between **two distinct Gemini 3.8 Live models** depending on the complexity of the task:
-
-1. **`gemini-3.8-live` (Standard Live Model — Without Extended Thinking)**:
-   * Built for **instantaneous, single-turn or lightweight conversational exchanges** (e.g., FAQ bots, voice navigation, live translation, quick appointment booking).
-   * Responds in `<400ms` with native 24kHz audio and continuous video perception (`realtimeInput.video`), without allocating a multi-step background thinking budget.
-   * **Limitation in Complex Enterprise Escalations:** When confronted with conflicting legal regulations (e.g., EU261 Article 5(3) weather exemptions vs. Article 9 mandatory duty of care) and 4 simultaneous database lookups, a standard non-thinking voice model either pauses silently while tools run ("dead air") or answers prematurely before reconciling policy exceptions.
-
-2. **`gemini-3.8-live-extended-thinking` (Extended Thinking + Spoken Fillers + `interaction_status`)**:
-   * Built specifically for **high-stakes, multi-tool enterprise workflows** (Tier-3 Contact Center escalations, Financial Advisory, Clinical/Field Engineering Triage).
-   * Introduces an **Asynchronous Dual-Track Execution Architecture** over WebSockets:
-     * **Track 1 — Immediate Spoken Conversational Fillers (`turnComplete: true` while `interaction_status: "IN_PROGRESS"`)**: The model immediately speaks a natural, context-aware conversational bridge acknowledging what it sees on the live camera stream (*"I can see your boarding pass for PNR LH8942X and your priority baggage tag right on the video feed. Let me query our Star Alliance flight inventory, WorldTracer baggage vault, and EU261 weather policy rules in the background. In the meantime, do you prefer a morning departure or an evening one?"*).
-     * **Track 2 — Parallel Background Extended Thinking (`thinkingLevel: "LOW" | "MEDIUM" | "HIGH"`) & `NON_BLOCKING` Tools**: While speaking its filler and listening to the user's reply, the model keeps `interaction_status: "IN_PROGRESS"`, executes parallel `behavior: "NON_BLOCKING"` SQL/BigQuery/Firestore calls + Google Search grounding, reconciles multi-clause legal exceptions, and delivers the final resolution—transitioning to `interaction_status: "IDLE"` only when all reasoning and database commits finish.
-
-> 💡 **Live Model Switcher Built into the UI Header:**
-> At the top of **[`http://localhost:3080`](http://localhost:3080)**, use the **`🧠 gemini-3.8-live-extended-thinking` / `⚡ gemini-3.8-live (No Extended Thinking)`** dropdown to switch between both Live models on the fly and compare their behavior live!
+* **Official Announcement Blog (Dec 2, 2026) — Introducing Gemini 4 Live and Gemini 4 Live Translate:**  
+  https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/
+* **Gemini 4 Live (`gemini-4-live`) — Model Documentation:**  
+  https://ai.google.dev/gemini-api/docs/models/gemini-4-live
+* **Gemini Live API — Live Translation (`gemini-4-live-translate`) Guide:**  
+  https://ai.google.dev/gemini-api/docs/live-api/live-translate
+* **Gemini Live API — Thinking (`thinkingLevel`, Verbal Fillers & `interactionStatus`):**  
+  https://ai.google.dev/gemini-api/docs/live-api/thinking
+* **Gemini Live API — Capabilities (Proactive Video, Telephony VAD, Barge-In, Context Updates):**  
+  https://ai.google.dev/gemini-api/docs/live-api/capabilities
+* **Gemini Voices API & Custom Voice Replication (`GET/POST /v1beta/voices`):**  
+  https://ai.google.dev/gemini-api/docs/voice-replication
+* **Gemini 4 Hydrogen (`gemini-4-hydrogen`) — Multimodal OCR & Agentic Model:**  
+  https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-hydrogen
 
 ---
 
-## 🧠 Complete Gemini 3.8 Model Matrix in This Repository
+## Complete Gemini 4 Model Matrix
 
-| Capability / Dimension | `gemini-3.8-live-extended-thinking` | `gemini-3.8-live` (Without Extended Thinking) | `gemini-3.8-flash` |
+| Capability / Dimension | `gemini-4-live` (Unified Live Model) | `gemini-4-live-translate` (Live Interpreter) | `gemini-4-hydrogen` (Multimodal OCR / Judge) |
 | :--- | :--- | :--- | :--- |
-| **Model Identifier** | `models/gemini-3.8-live-extended-thinking` | `models/gemini-3.8-live` | `models/gemini-3.8-flash` |
-| **Primary Role in Demo** | **Primary Tier-3 VIP Concierge ("Aria") with Spoken Fillers & Deep Policy Reasoning** | **Baseline Comparison Live Model (Ultra-Low-Latency Direct Voice/Video)** | **High-Speed Multimodal Document OCR & Automated LLM Rubric Judge (`evals/run_evals.js`)** |
-| **API Protocol** | Bidirectional WebSocket (`BidiGenerateContent` `v1alpha`) | Bidirectional WebSocket (`BidiGenerateContent` `v1alpha`) | Stateless REST / Unary Streaming (`generateContent`) |
-| **Extended Thinking (`thinkingConfig`)** | ✅ **Supported** (`thinkingLevel: "LOW" \| "MEDIUM" \| "HIGH"`) | ❌ **Not Used** (Direct token generation without extended thinking budget) | ✅ Dynamic thinking budget for structured JSON verification |
-| **Spoken Conversational Fillers** | ✅ **Native** (Speaks filler while `interaction_status = "IN_PROGRESS"`) | ⚠️ Standard turn-taking | N/A (Non-voice REST API) |
-| **State Lifecycle Telemetry** | ✅ Emits `interaction_status: "IN_PROGRESS"` ➔ `"IDLE"` | Standard `turnComplete: true` | Single-turn HTTP response |
-| **Continuous Video Streaming** | ✅ `realtimeInput.video` (`1–2 FPS` JPEG stream from webcam) | ✅ `realtimeInput.video` (`1–2 FPS` JPEG stream from webcam) | Multi-image `inlineData` inspection |
-| **Audio Format** | `16kHz` PCM In (`realtimeInput.audio`) ➔ `24kHz` Native PCM Out | `16kHz` PCM In (`realtimeInput.audio`) ➔ `24kHz` Native PCM Out | Text / Structured JSON (`application/json`) |
-| **Async Tool Calling** | ✅ `behavior: "NON_BLOCKING"` + `googleSearch: {}` | `functionDeclarations` + `googleSearch: {}` | Synchronous tool calling & JSON schema output |
+| **Model Identifier** | `models/gemini-4-live` | `models/gemini-4-live-translate` | `gemini-4-hydrogen` |
+| **Primary Role in Demo** | **Tier-3 VIP Concierge ("Aria")** — live video vision, spoken fillers, background reasoning & CRM/SQL tool execution | **Two live modes:** (1) Parallel Sidecar translating Aria's 24kHz audio; (2) Dedicated Gate-Desk simultaneous interpreter | **Multimodal Document OCR & Automated LLM Policy Rubric Judge** (`evals/run_evals.js`) |
+| **API Protocol & Version** | Bidirectional WebSocket (`BidiGenerateContent` **`v1beta`**) via `/ws/live` | Bidirectional WebSocket (`BidiGenerateContent` **`v1beta`**) via `/ws/translate` | Unary REST (`generateContent` **`v1beta`**) via `@google/genai@^3.7.0` |
+| **Context Window** | `131,072` input / `65,536` output tokens (with sliding-window compression `25k → 8k`) | Continuous streaming pipeline | `1,000,000` unified tokens |
+| **Thinking / Reasoning** | Unified via `thinkingConfig.thinkingLevel`: **`MINIMAL`** (fast ~0.39s TTFA) or **`LOW` / `MEDIUM` / `HIGH`** (79.6% Tau Voice v2, `includeThoughts: true`). `thinkingBudget` & `XHIGH` unsupported. | Not supported (pure low-latency simultaneous interpreter) | Supported (`low`, `medium`, `high`, `xhigh`) |
+| **Input Modalities** | Audio (`16kHz` PCM, `100ms` AudioWorklet), Video (max `1 FPS` JPEG), Image, Text | **Audio-only** (`16kHz` PCM, **`100ms` chunks**). Server proxy explicitly drops video/text/`contextUpdate`. | Text, Image, Audio, Video, PDF |
+| **Tools & Grounding** | `behavior: "NON_BLOCKING"` SQL/BigQuery/Firestore tools + `googleSearch: {}` + `toolCallCancellation` | **Not supported** (setup-only `systemInstruction` for domain glossary & register) | Supported |
+| **Voices & Watermarking** | Default `Fola` · **2,000+ preset voices** (`GET /v1beta/voices?type=prebuilt`) · Tier-3 **custom voice replication** (`voice_...` / `voicekey_...` in `voiceConfig.voice`) · `languageCode` accents · **SynthID** | **Instant voice replication** by default (omit `speechConfig` to mirror speaker tone/pitch) or **2,000+ preset voices** (`voice_...`/`voicekey_...` rejected with `400`) · **SynthID** | N/A |
+| **Key Differentiators** | **Proactive Video** (`proactivity.proactiveVideo: true`), always-on Proactive Audio, mid-session **`contextUpdate`**, upgraded telephony VAD, session resumption | **70+ languages** (4,900+ pairs), **~1.83s** initial Start Offset, **automatic echo reduction** for open speakers/wearables, `echoTargetLanguage` toggle | High-speed multimodal document extraction & rubric scoring |
+| **Published Token Pricing** | \$3.00/1M audio in · \$12.00/1M audio out · \$1.00/1M image/video in (thinking tokens billed as output) | \$3.50/1M audio in · \$21.00/1M audio out (~\$0.037/min combined; free tier 20k TPM) | \$1.50/1M in · \$7.50/1M out |
 
 ---
 
-## ✈️ The Enterprise Use Case: Tier-3 Contact Center VIP Concierge (Star Alliance IRROPS Escalation)
+## Flagship Features Showcased
 
-### The Scenario
-You are a **Star Alliance Gold / United 1K / Lufthansa Senator VIP passenger (`MANIKANDAN / C MR`)** stranded at **Frankfurt Airport (`FRA`)**. Your connecting flight **`LH401` (`FRA ➔ JFK`)** was just canceled due to severe thunderstorms and an ATC ground stop (**Weather Code `WX84`**). You have:
-1. A printed **Lufthansa Boarding Pass (`PNR: LH8942X`)** with an orange **Star Alliance Priority Baggage Claim Slip (`0220-774910-PRIO`, PIR `FRALH44912`)**.
-2. A printed **Sheraton Frankfurt Airport Hotel Folio (`EUR 245.00`)** from the overnight disruption.
-
-### Step-by-Step Live Execution Flow
-1. **Continuous Live Video Stream OCR (`realtimeInput.video` @ 1–2 FPS)**:
-   When you open [`http://localhost:3080`](http://localhost:3080), your webcam automatically starts. Click **"⚡ Start Live Video & Voice Stream"**, hold your printed boarding pass up to the camera, and speak—**without even saying your PNR (`LH8942X`) or Bag Tag (`0220-774910-PRIO`) out loud**. Gemini reads `LH8942X` and `0220-774910-PRIO` directly from the continuous video stream.
-2. **Immediate Spoken Filler (`interaction_status: "IN_PROGRESS"`)**:
-   Within ~1 second, Aria acknowledges your PNR and priority bag tag from the video stream, explains she is querying Star Alliance flight inventory, WorldTracer baggage vault, and EU261 rules in the background, and asks whether you prefer a **Morning** or **Evening** departure and a **Window** or **Aisle** seat.
-3. **Parallel `NON_BLOCKING` Database Queries**:
-   While you reply (*"Morning departure on LH400 at 08:30 AM, Seat 04A"*), 4 background tools execute real parameterized SQL queries (`SELECT`, `INSERT`, `UPDATE`) against our database backend.
-4. **3-Part Legal & VIP Synthesis (`thinkingLevel: "HIGH"` ➔ `interaction_status: "IDLE"`)**:
-   * **EU261 Article 5(3) (Extraordinary Weather Exemption):** Explains that the €600 statutory cash penalty under **Article 7** is exempt due to `WX84` severe weather at Frankfurt.
-   * **EU261 Article 9 ("Right to Care" — Mandatory Even in Weather):** Confirms that under **Article 9(1)(b) & (c)**, the airline is **100% legally required** to reimburse your **€245.00 Sheraton Frankfurt Airport Hotel receipt + €45.00 meal voucher** regardless of weather.
-   * **Star Alliance Gold / 1K Priority Override:** Issues a **$350 USD Goodwill Travel Voucher + 25,000 bonus miles**, grants **Lufthansa Senator Lounge access at Gate Z50**, and commits an ACID transaction (`TXN-...`) rebooking you onto **Flight `LH400` (Upper Deck Business Seat `04A`)** with automatic WorldTracer priority bag transfer from FRA Container `AKE-44912`.
+1. **Unified `gemini-4-live` Endpoint (`MINIMAL` / `LOW` / `MEDIUM` / `HIGH`)**: Toggle between ultra-low-latency direct dialogue (`MINIMAL`) and deep background reasoning (`LOW`/`MEDIUM`/`HIGH` with `includeThoughts: true` and `interactionStatus: IN_PROGRESS → IDLE`) from the segmented bar—no separate model endpoint required.
+2. **Proactive Video (`proactivity.proactiveVideo: true`)**: Hold up printed boarding pass `LH8942X` (or switch the viewport selector to `Prop: Boarding Pass` / `Prop: Hotel Receipt`) **without speaking a word**—Aria stays silent on static scenes and proactively speaks up the moment a document becomes readable at `1 FPS`.
+3. **Parallel Live Translation Sidecar (`gemini-4-live-translate`)**: Toggle **Sidecar Translate** inside the VIP Concierge workspace to downsample Aria's `24kHz` English output to `16kHz` PCM (`100ms` chunks) in real time and stream it concurrently to `/ws/translate` across 70+ languages with **instant voice replication** (preserving Aria's vocal tone and cadence) and an instant `Audio: Aria (Original) / Translated Sidecar / Both` switch.
+4. **Dedicated Gate-Desk Simultaneous Interpreter (`gemini-4-live-translate`)**: Switch to the **Gate Interpreter** top-level workspace for hands-free face-to-face airport counter interpretation with a searchable **70+ language** picker, **automatic echo reduction**, **`echoTargetLanguage`** toggle, **Instant Voice Replication vs. 2,000+ Preset Voice** selector, editable setup-only **aviation & EU261 glossary**, live **Start Offset (`ms`)** telemetry, and a live **Test Video Guard** button proving `/ws/translate` safely drops non-audio frames.
+5. **Mid-Session Context & Tool Hot-Swap (`BidiGenerateContentContextUpdate`)**: Switch live across 4 workflow phases (**01 Triage & Full**, **02 EU261 Legal Audit**, **03 VIP Supervisor Escalation**, **04 Post-Rebooking Lounge Guide**) without disconnecting the WebSocket—hot-swapping `systemInstruction` and protobuf-wrapped `tools: { tools: [...] }` with explicit prefix-cache invalidation telemetry.
+6. **Human-in-the-Loop Operator Approval Gate**: Routine read-only lookups (`scan_boarding_pass_and_bag_tag`, `search_star_alliance_partner_flights`, `evaluate_eu261_and_vip_entitlement`) run automatically, while the mutating ACID commit (`issue_rebooking_and_compensation_package`) pauses for an interactive **Approve & Commit** / **Decline** confirmation.
+7. **2,000+ Extended Voice Library + Tier-3 Custom Voice Replication**: Server-proxied `GET /api/voices` calling `GET /v1beta/voices?type=prebuilt` (5-min TTL cache, search, gender filter, pagination) plus regional accent selector (`speechConfig.languageCode`) and optional Tier-3 replicated `voice_...` / 7-day stateless `voicekey_...` input for `gemini-4-live`.
+8. **Search Live-Inspired Glanceable Visual Cards**: Dynamic partner flight comparison cards (`LH400` 747-8 Upper Deck, `UA961` 787-10 Polaris, `LH404` A340-600) with clickable seat chips (`04A`, `03D`, `05K`), split **EU261 Art. 5(3) vs. Art. 9** card (supports both **`WX84`** weather-exempt and **`MX12`** technical-eligible rules!), **Google Search `groundingMetadata`** link chips, and merged streaming transcripts.
+9. **Production Live Audio & Session Resilience**:
+   * Low-latency `AudioWorkletNode` ([`public/pcm-capture-worklet.js`](public/pcm-capture-worklet.js)) emitting exact **100ms** (`1,600`-sample / `3,200`-byte) `16kHz` mono 16-bit PCM chunks with automatic hardware resampling.
+   * Tracked `24kHz` playback buffer queue with instant flush on barge-in (`serverContent.interrupted: true`) and upstream `toolCallCancellation` suppression so canceled `NON_BLOCKING` tools never send stale `toolResponse` frames.
+   * **Upgraded Telephony VAD** drawer (`Balanced`, `Noisy Airport / Telephony`, `Fast Turn-Taking` presets + `silenceDurationMs` / `prefixPaddingMs` tuning).
+   * **`contextWindowCompression`** (`25,000 → 8,000` sliding window) and **`sessionResumption`** with automatic `goAway` reconnect to extend past the default 2-minute audio+video session limit.
+   * Live **TTFA (`ms`)** and **Translation Start Offset (`ms`)** telemetry HUD + **SynthID** audio watermark badge.
 
 ---
 
-## 🏗️ System Architecture & Dual-Track Sequence (Nano Banana Diagrams)
+## System Architecture & Sequence Diagrams (Google Cloud Architecture Center Style)
 
-### 1. System & Database Topology (`gemini-3.8-live-extended-thinking` + `BigQuery US` + `Firestore nam5`)
-![Tier-3 Enterprise Contact Center Concierge Architecture Topology](public/samples/architecture-topology-nano-banana.jpg)
+### 1. Unified System & Dual-Model WebSocket Topology (`v1beta`)
+![Gemini 4 Live & Live Translate Architecture Topology](public/samples/architecture-topology-gemini-4.png)
 
-### 2. Asynchronous Dual-Track Lifecycle (`interactionStatus: IN_PROGRESS -> IDLE`)
-![Gemini 3.8 Live Extended Thinking Dual-Track Lifecycle Sequence Diagram](public/samples/extended-thinking-sequence-nano-banana.jpg)
+### 2. Dual-Track Execution, Proactive Video, `contextUpdate` & Sidecar Translation Lifecycle
+![Gemini 4 Live Dual-Track Sequence Lifecycle](public/samples/dual-track-sequence-gemini-4.png)
 
 ---
 
-## 🗄️ Real Dual-Engine Database Backend & Regions ([`src/database_backend.js`](src/database_backend.js))
+## Dual-Engine Database Backend ([`src/database_backend.js`](src/database_backend.js))
 
-Instead of static mocks, all 4 `NON_BLOCKING` tools execute real parameterized SQL queries (`SELECT`, `INSERT`, `UPDATE`) and transactional document writes across our **Dual-Engine Database Backend** ([`src/database_backend.js`](src/database_backend.js) and [`src/seed_gcp_backend.js`](src/seed_gcp_backend.js)):
+All 4 `NON_BLOCKING` tools execute parameterized SQL queries (`SELECT`, `INSERT`, `UPDATE`) across the dual-engine backend:
 
-| Storage Layer | GCP Project / Resource | Region / Location | Role in Concierge Tool Execution |
+| Storage Layer | GCP Project / Resource | Region / Location | Role |
 | :--- | :--- | :--- | :--- |
-| **Google Cloud BigQuery** (`@google-cloud/bigquery`) | Project: `<YOUR_GCP_PROJECT_ID>`<br/>Dataset: `star_alliance_concierge`<br/>• `pnr_baggage_records`<br/>• `star_alliance_flight_inventory`<br/>• `eu261_policy_rules` | **`US` Multi-Region** (`location: 'US'`) | Cloud analytical & operational tables storing passenger PNRs, WorldTracer priority bag locations, Star Alliance seat availability, and EU261 Article 5(3)/Article 9 rules. |
-| **Google Cloud Firestore** (`@google-cloud/firestore`) | Project: `<YOUR_GCP_PROJECT_ID>`<br/>Database: `(default)`<br/>Collection: `concierge_rebookings` | **`nam5` (`us-central1` Multi-Region)** | Cloud NoSQL document store recording confirmed ACID rebooking transactions (`TXN-...`), €245 hotel reimbursements, and $350 VIP goodwill vouchers. |
-| **Synchronized Local SQLite ACID Store** (`better-sqlite3`) | File: `data/concierge_enterprise.db` (WAL mode) | **Local Persistent Disk** | Always-on local relational SQL engine that executes every parameterized `SELECT`, `INSERT`, and `UPDATE` in real time and automatically syncs with BigQuery (`US`) and Firestore (`nam5`) when `gcloud` Application Default Credentials (ADC) are active. |
+| **Google Cloud BigQuery** (`@google-cloud/bigquery`) | `<YOUR_GCP_PROJECT_ID>.star_alliance_concierge`<br/>• `pnr_baggage_records`<br/>• `star_alliance_flight_inventory`<br/>• `eu261_policy_rules` (`WX84` & `MX12`) | **`US` Multi-Region** | Cloud analytical & operational tables storing passenger PNRs, WorldTracer bag locations, Star Alliance seat inventory, and EU261 legal clauses. |
+| **Google Cloud Firestore** (`@google-cloud/firestore`) | `concierge_rebookings` collection | **`nam5` Multi-Region** | NoSQL document store persisting confirmed ACID rebooking transactions (`TXN-...`), €245 hotel reimbursements, and \$350 VIP goodwill vouchers. |
+| **Local SQLite ACID Store** (`better-sqlite3`) | `data/concierge_enterprise.db` (WAL mode) | Local Persistent Disk | Always-on relational engine executing every query locally and syncing with BigQuery + Firestore when `gcloud` ADC is available. |
 
-### Provisioning / Syncing Remote BigQuery (`US`) & Firestore (`nam5`) Tables
-To authenticate your workstation's Application Default Credentials (ADC) and seed the remote cloud tables in your Google Cloud project:
+Seed remote BigQuery & Firestore tables (after authenticating ADC):
 ```bash
 gcloud auth application-default login
-gcloud config set project your-gcp-project-id
 export GCP_PROJECT_ID=your-gcp-project-id
 npm run seed:gcp
 ```
 
 ---
 
-## 🎫 Printable Visual Demo Props (Generated with Nano Banana)
+## Printable Visual Demo Props & Stage Kit
 
-Open **[`http://localhost:3080/samples/printable-demo-kit.html`](http://localhost:3080/samples/printable-demo-kit.html)** to print these slips and hold them up to your live webcam stream during the demo:
+Open `http://localhost:3080/samples/printable-demo-kit.html` to print both airport props, view the updated architecture diagrams, and read the 3-act English + 5-language Gate Interpreter scripts:
 
 | Prop 1: Boarding Pass & Priority Baggage Tag (`LH8942X`) | Prop 2: Frankfurt IRROPS & Sheraton Hotel Receipt (`EUR 245.00`) |
 | :---: | :---: |
 | ![Boarding Pass & Priority Bag Slip](public/samples/sample-fra-boarding-pass-slip.jpg) | ![Frankfurt IRROPS & Sheraton Hotel Receipt](public/samples/sample-fra-hotel-pir-receipt.jpg) |
 
+*(If you don't have printed paper handy, switch the viewport dropdown inside the app from **Live Webcam** to **Prop: Boarding Pass** or **Prop: Hotel Receipt** to stream the sample images directly.)*
+
 ---
 
-## ⚡ Quick Start & Running the Demo
+## Quick Start
 
-### 1. Install Dependencies & Configure `.env`
+### 1. Configure `.env` & Install Dependencies (Requires Node.js ≥ 22)
 ```bash
 cp .env.example .env
-# Add your GEMINI_API_KEY and GCP_PROJECT_ID in .env
+# Populate GEMINI_API_KEY (and optional GCP_PROJECT_ID, APP_AUTH_USER, APP_AUTH_PASS)
 npm install
 ```
 
-### 2. Start the Live Concierge Server
+### 2. Start the Server
 ```bash
 npm start
 ```
-* **Main Split-Screen Concierge App (Auto-Starts Live Webcam Stream):** [http://localhost:3080](http://localhost:3080)
-* **Live Database Table & Transaction Inspector (JSON):** [http://localhost:3080/api/db-state](http://localhost:3080/api/db-state)
-* **Printable Boarding Pass, Receipt & Architecture Kit:** [http://localhost:3080/samples/printable-demo-kit.html](http://localhost:3080/samples/printable-demo-kit.html)
+* **Main Console (VIP Concierge + Gate Interpreter):** http://localhost:3080
+* **Health & Capability Manifest:** http://localhost:3080/api/health
+* **Voice Library Proxy (`type=prebuilt`):** http://localhost:3080/api/voices
+* **Live Database State Inspector:** http://localhost:3080/api/db-state
+* **Printable Demo Kit & Diagrams:** http://localhost:3080/samples/printable-demo-kit.html
 
-### 3. Run the Automated 4-Stage Evaluation Suite (`4/4 Passed`)
+### 3. Deploy to Cloud Run
+Always include `--session-affinity` and `--timeout=3600` for bidirectional `/ws/live` and `/ws/translate` WebSockets:
+```bash
+gcloud run deploy gemini-live-4-concierge \
+  --source . \
+  --region=us-central1 \
+  --allow-unauthenticated \
+  --no-invoker-iam-check \
+  --session-affinity \
+  --timeout=3600 \
+  --set-env-vars="GEMINI_API_KEY=<KEY>,GEMINI_LIVE_MODEL=gemini-4-live,GEMINI_LIVE_TRANSLATE_MODEL=gemini-4-live-translate,GEMINI_OCR_MODEL=gemini-4-hydrogen,APP_AUTH_USER=<USER>,APP_AUTH_PASS=<PASS>,GCP_PROJECT_ID=<PROJECT_ID>"
+```
+
+---
+
+## Testing & Evaluation Suites
+
+### Offline Unit & Protocol Integration Suite (No API Key Required)
+```bash
+npm run test:unit
+```
+Runs [`evals/run_unit_tests.js`](evals/run_unit_tests.js) against local mock upstream WebSocket and Voices REST endpoints (`7/7` checks covering SQLite dual rules `WX84`/`MX12`, `gemini-4-live` setup constraints, `gemini-4-live-translate` instant voice replication & custom-voice rejection, protobuf-wrapped `contextUpdate.tools = { tools }`, `toolCallCancellation`, Approval Gate, audio-only frame dropping, `startOffsetMs` telemetry, and all REST endpoints).
+
+### Live Gemini 4 End-to-End Evaluation Suite (Requires `GEMINI_API_KEY`)
 ```bash
 npm run eval
 ```
-Executes [`evals/run_evals.js`](evals/run_evals.js) using both `gemini-3.8-flash` and `gemini-3.8-live-extended-thinking` (results saved to [`evals/eval_report.json`](evals/eval_report.json)):
-* **EVAL-01 (`NON_BLOCKING` Schema & SQL Engine Verification)**: Validates `behavior: "NON_BLOCKING"` across all 4 tool declarations and verifies parameterized SQL execution (`SELECT` / `INSERT` / `UPDATE`).
-* **EVAL-02 (`gemini-3.8-flash` Visual OCR Accuracy)**: Verifies multimodal extraction of `LH8942X`, `LH401`, `0220-774910-PRIO`, `FRALH44912`, and `EUR 245.00` from the generated Nano Banana props.
-* **EVAL-03 (`gemini-3.8-live-extended-thinking` Live WebSocket Telemetry)**: Streams video frames + audio/text over `BidiGenerateContent`, verifying `session_init`, `interaction_status: "IN_PROGRESS"` (`sawInProgress: true`), 24kHz native audio output (`60` audio chunks received during spoken filler & synthesis), and concurrent asynchronous invocation of the 3 `NON_BLOCKING` lookup tools (`scan_boarding_pass_and_bag_tag`, `search_star_alliance_partner_flights`, `evaluate_eu261_and_vip_entitlement`). Note: `sawIdle` is recorded as `false` in the 24-second test window because the live session remains active while streaming the multi-tool spoken synthesis.
-* **EVAL-04 (EU261 Legal & VIP Policy Rubric Grading)**: Uses `gemini-3.8-flash` as an LLM Judge to grade the 4 mandatory legal & VIP compensation criteria (**100% Pass Rate**).
-
+Runs [`evals/run_evals.js`](evals/run_evals.js) against the live Gemini API (`v1beta`) and writes results to [`evals/eval_report.json`](evals/eval_report.json):
+* **EVAL-01**: `NON_BLOCKING` tool schemas & dual-rule SQLite engine (`WX84` + `MX12`).
+* **EVAL-02**: `gemini-4-hydrogen` multimodal OCR accuracy on both airport props.
+* **EVAL-03A**: `gemini-4-live` (`thinkingLevel=HIGH`, `includeThoughts=true`) WS lifecycle, TTFA (`ms`), video frame, `24kHz` audio chunks, `interactionStatus`, & `NON_BLOCKING` tools.
+* **EVAL-03B**: `gemini-4-live` (`thinkingLevel=MINIMAL`) fast default mode TTFA & `turnComplete`.
+* **EVAL-04**: `gemini-4-hydrogen` EU261 Art. 5(3) vs Art. 9 + VIP \$350 + `LH400` rubric judge.
+* **EVAL-05**: `gemini-4-live` **Proactive Video** zero-word unprompted boarding pass detection.
+* **EVAL-06**: `gemini-4-live-translate` `v1beta` handshake, `100ms` `16kHz` PCM streaming & audio-only guard.
+* **EVAL-07**: `GET /v1beta/voices?type=prebuilt` catalog check & live mid-session `contextUpdate`.

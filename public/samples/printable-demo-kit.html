@@ -3,98 +3,135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo Kit: Nano Banana Boarding Pass Props & Architecture Diagrams</title>
+  <title>Demo Kit — Gemini 4 Live &amp; Live Translate Visual Props &amp; Architecture Diagrams</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
+      --bg: #080c12;
+      --card: #0e141d;
+      --inset: #090d14;
+      --border: rgba(148, 163, 184, 0.16);
+      --gold: #f3c46b;
+      --sky: #60a5fa;
+      --emerald: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
-      color: #f8fafc;
-      padding: 32px 24px;
+      color: var(--text);
+      padding: 28px 24px 48px;
+      line-height: 1.55;
     }
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.88em;
+      background: rgba(148, 163, 184, 0.12);
+      padding: 1px 5px;
+      border-radius: 4px;
     }
+    .container { max-width: 1220px; margin: 0 auto; }
     .header-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
       background: var(--card);
       padding: 20px 24px;
-      border-radius: 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       margin-bottom: 28px;
     }
-    .header-bar h1 {
-      margin: 0 0 6px 0;
-      font-size: 20px;
-      color: #f8fafc;
-    }
-    .header-bar p {
-      margin: 0;
-      font-size: 13px;
-      color: #94a3b8;
-    }
+    .header-bar h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
+    .header-bar p { margin: 0; font-size: 13px; color: var(--muted); }
+    .disclaimer { margin-top: 6px !important; font-size: 12px !important; color: var(--gold) !important; }
+    .actions { display: flex; gap: 10px; }
     .btn {
       background: #2563eb;
-      color: white;
+      color: #fff;
       border: none;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       font-size: 13px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
     }
+    .btn.secondary { background: #151e2b; border: 1px solid var(--border); color: var(--text); }
     .section-title {
-      font-size: 15px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #38bdf8;
-      margin: 0 0 14px 0;
-      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin: 0 0 12px;
+      font-weight: 700;
     }
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
+      gap: 20px;
       margin-bottom: 32px;
     }
+    .grid.single { grid-template-columns: 1fr; }
     .photo-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 18px;
     }
-    .photo-card h2 {
-      margin: 0 0 8px 0;
-      font-size: 16px;
-      color: #fbbf24;
-    }
-    .photo-card p {
-      margin: 0 0 14px 0;
-      font-size: 13px;
-      color: #cbd5e1;
-    }
+    .photo-card h2 { margin: 0 0 6px; font-size: 15.5px; color: var(--text); }
+    .photo-card p { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
     .photo-card img {
       width: 100%;
-      border-radius: 10px;
-      border: 2px solid #475569;
+      border-radius: 8px;
+      border: 1px solid var(--border);
       display: block;
+      background: #ffffff;
     }
+    .script-block {
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--inset);
+      padding: 13px 16px;
+      border-radius: 8px;
+      border-left: 3px solid var(--sky);
+      margin: 8px 0 16px;
+    }
+    .script-block.gold { border-left-color: #e5a93c; }
+    .script-block.emerald { border-left-color: #10b981; }
+    .phrase-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .phrase-table th,
+    .phrase-table td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .phrase-table th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     @media print {
-      body { background: white; color: black; padding: 0; }
-      .header-bar { display: none; }
+      body { background: #fff; color: #000; padding: 0; }
+      .header-bar .actions { display: none; }
+      .photo-card, .header-bar { border-color: #cbd5e1; background: #fff; color: #000; }
+      .photo-card h2, .script-block { color: #000; }
     }
   </style>
 </head>
@@ -102,55 +139,101 @@
   <div class="container">
     <div class="header-bar">
       <div>
-        <h1>🍌 Nano Banana Demo Kit: Visual OCR Slips & Architecture Diagrams</h1>
-        <p>All visual assets and GCP architecture/sequence diagrams below are generated via <strong>Nano Banana</strong>.</p>
-        <p style="margin-top: 6px; font-size: 12px; color: #fbbf24;"><strong>Disclaimer:</strong> All airline names, hotel names, PNR codes, flight numbers, and baggage data are synthetic and for demonstration purposes only.</p>
+        <h1>Gemini 4 Live &amp; Live Translate — Printable Demo Kit</h1>
+        <p>High-contrast printed airport props, Google Cloud Architecture Center diagrams, and multilingual stage scripts.</p>
+        <p class="disclaimer"><strong>Disclaimer:</strong> All airline names, hotel brands, PNR codes, flight numbers, and baggage records are synthetic and strictly for technical demonstration purposes.</p>
       </div>
-      <div style="display: flex; gap: 12px;">
-        <button class="btn" onclick="window.print()">🖨️ Print Visual Slips & Diagrams</button>
-        <a class="btn" style="background:#10b981;" href="/">⬅️ Back to Concierge Console</a>
+      <div class="actions">
+        <button class="btn" onclick="window.print()">Print Demo Kit</button>
+        <a class="btn secondary" href="/">Back to Console</a>
       </div>
     </div>
 
-    <div class="section-title">1. Camera OCR Props (Generated via Nano Banana)</div>
+    <div class="section-title">1. Camera OCR &amp; Proactive Video Props (Hold Up at 1 FPS)</div>
     <div class="grid">
       <div class="photo-card">
-        <h2>Prop 1: Lufthansa Boarding Pass + Star Alliance Priority Bag Slip</h2>
-        <p>Contains <strong>PNR: LH8942X</strong>, Canceled Flight <strong>LH401 (FRA → JFK)</strong>, Weather Code <strong>WX84</strong>, and Priority Tag <strong>0220-774910-PRIO</strong>.</p>
-        <img src="/samples/sample-fra-boarding-pass-slip.jpg" alt="Sample Frankfurt Boarding Pass and Priority Baggage Tag" />
+        <h2>Prop 1 — Boarding Pass &amp; Priority Baggage Slip</h2>
+        <p><strong>PNR: LH8942X</strong> · Canceled Flight <strong>LH401 (FRA → JFK)</strong> · Weather Code <strong>WX84</strong> · Priority Tag <strong>0220-774910-PRIO</strong>.</p>
+        <img src="/samples/sample-fra-boarding-pass-slip.jpg" alt="Synthetic Frankfurt Boarding Pass and Priority Baggage Tag LH8942X" />
       </div>
       <div class="photo-card">
-        <h2>Prop 2: Frankfurt IRROPS Disruption Slip + Sheraton Hotel Receipt</h2>
-        <p>Contains <strong>PIR Claim: FRALH44912</strong>, <strong>EU261 Art. 9 Right to Care</strong> eligibility notice, and <strong>EUR 245.00 Sheraton Frankfurt Folio</strong>.</p>
-        <img src="/samples/sample-fra-hotel-pir-receipt.jpg" alt="Sample Frankfurt IRROPS and Sheraton Hotel Receipt" />
+        <h2>Prop 2 — IRROPS Disruption Notice &amp; Hotel Folio</h2>
+        <p><strong>PIR Claim: FRALH44912</strong> · <strong>EU261 Art. 9 Right to Care</strong> · <strong>EUR 245.00 Sheraton Frankfurt Folio</strong>.</p>
+        <img src="/samples/sample-fra-hotel-pir-receipt.jpg" alt="Synthetic Frankfurt IRROPS and Sheraton Hotel Receipt EUR 245.00" />
       </div>
     </div>
 
-    <div class="section-title">2. Architecture & Dual-Track Lifecycle Diagrams (Generated via Nano Banana)</div>
-    <div class="grid">
+    <div class="section-title">2. Google Cloud Architecture Center Diagrams (Gemini 4 Live · v1beta)</div>
+    <div class="grid single">
       <div class="photo-card">
-        <h2>Diagram 1: System Architecture Topology</h2>
-        <p>Shows Split-Screen Web Client, <code>gemini-3.8-live-extended-thinking</code> + <code>gemini-3.8-flash</code> OCR, and <code>NON_BLOCKING</code> CRM & Google Search tools.</p>
-        <img src="/samples/architecture-topology-nano-banana.jpg" alt="Tier-3 Enterprise Contact Center Concierge Architecture Topology" />
+        <h2>Diagram 1 — Unified System Architecture Topology</h2>
+        <p>Split-screen client (<code>AudioWorkletNode</code> 100ms PCM16 + 1 FPS video), Cloud Run Express WebSocket proxy (<code>/ws/live</code> + <code>/ws/translate</code> + <code>/api/voices</code>), unified <code>gemini-4-live</code>, dedicated <code>gemini-4-live-translate</code> sidecar &amp; gate interpreter, <code>gemini-4-hydrogen</code> evals, and BigQuery (<code>US</code>) + Firestore (<code>nam5</code>) + SQLite WAL.</p>
+        <img src="/samples/architecture-topology-gemini-4.png" alt="Gemini 4 Live and Live Translate System Architecture Topology" />
       </div>
       <div class="photo-card">
-        <h2>Diagram 2: Asynchronous Dual-Track Sequence Lifecycle</h2>
-        <p>Illustrates Phase 1 Spoken Filler (<code>IN_PROGRESS</code>), Phase 2 Parallel Thinking + Async Tools, and Phase 3 Final Synthesis (<code>IDLE</code>).</p>
-        <img src="/samples/extended-thinking-sequence-nano-banana.jpg" alt="Gemini 3.8 Live Extended Thinking Sequence Diagram" />
+        <h2>Diagram 2 — Dual-Track Execution, Proactive Video, contextUpdate &amp; Translation Sequence</h2>
+        <p>Illustrates zero-word Proactive Video trigger, immediate spoken filler (<code>interactionStatus: IN_PROGRESS</code>), parallel <code>NON_BLOCKING</code> SQL lookups, human-in-the-loop Approval Gate, mid-session <code>BidiGenerateContentContextUpdate</code>, and concurrent <code>gemini-4-live-translate</code> sidecar streaming.</p>
+        <img src="/samples/dual-track-sequence-gemini-4.png" alt="Gemini 4 Live Dual-Track Sequence and Live Translate Sidecar Diagram" />
       </div>
     </div>
 
-    <div class="section-title">3. Live Stage Talking Script (English — Hold Printed Slip to Camera)</div>
-    <div class="photo-card" style="margin-bottom: 32px; line-height: 1.65;">
-      <h2>🎙️ Act 1 — Hold Prop #1 (Boarding Pass & Priority Bag Slip) to Camera</h2>
-      <p style="font-size: 14px; color: #f8fafc; background: #0f172a; padding: 14px 16px; border-radius: 10px; border-left: 4px solid #3b82f6;">
-        "Hi Aria, my connecting flight <code>LH401</code> in Frankfurt was canceled due to weather, and my luggage has a Star Alliance priority tag. Here is my boarding pass and baggage claim slip on camera — the PNR is <code>LH8942X</code> and my bag tag is <code>0220-774910-PRIO</code>. Can you verify my compensation entitlement and rebook me on the next Star Alliance partner flight to New York?"
-      </p>
+    <div class="section-title">3. 3-Act Live Stage Script (gemini-4-live)</div>
+    <div class="photo-card" style="margin-bottom: 32px;">
+      <h2>Act 1 — Zero-Word Proactive Video Detection</h2>
+      <div class="script-block gold">
+        Leave <strong>Proactive Video ON</strong> and <code>thinkingLevel: HIGH</code>. Hold <strong>Prop 1</strong> silently up to the camera (or switch the viewport selector to <code>Prop: Boarding Pass</code>). Wait ~1–2 seconds for Aria to speak up unprompted with <code>LH8942X</code> and <code>0220-774910-PRIO</code> while launching the 3 <code>NON_BLOCKING</code> DB lookups.
+      </div>
 
-      <h2 style="margin-top: 18px;">🎙️ Act 2 — Reply While Spoken Filler Plays (<code>IN_PROGRESS</code>) + Hold Prop #2 (Hotel Receipt)</h2>
-      <p style="font-size: 14px; color: #f8fafc; background: #0f172a; padding: 14px 16px; border-radius: 10px; border-left: 4px solid #10b981;">
-        "I prefer the morning departure on Lufthansa flight <code>LH400</code> at 08:30 AM with Upper Deck Business Window Seat <code>04A</code>. Also, here is my hotel bill from the Sheraton Frankfurt Airport for 245 Euros on camera — can you confirm my rebooking, priority bag transfer, and hotel reimbursement?"
-      </p>
+      <h2>Act 2 — Barge-In, Seat Selection, Hotel Folio &amp; Approval Gate</h2>
+      <div class="script-block">
+        Interrupt Aria mid-sentence to demonstrate instant audio queue flush (<code>interrupted: true</code>), hold up <strong>Prop 2</strong>, and say: <em>"Book me on morning flight LH400 at 08:30 AM, upper deck window seat 04A. Here is my Sheraton Frankfurt hotel bill for 245 Euros — please confirm my rebooking, priority bag transfer, and hotel reimbursement."</em> Click <strong>Approve &amp; Commit</strong> on the Operator Approval Gate card.
+      </div>
+
+      <h2>Act 3 — Mid-Session <code>contextUpdate</code> &amp; Parallel Sidecar Translate</h2>
+      <div class="script-block emerald">
+        Click <strong>Phase 02 · EU261 Legal Audit</strong> (or <strong>Phase 04 · Lounge Guide</strong>) in the <em>Workflow Phases</em> tab to hot-swap <code>systemInstruction</code> and <code>tools</code> without dropping the socket. Enable <strong>Sidecar Translate</strong> (e.g., German or Hindi) and ask Aria to summarize your reimbursement so listeners hear her speech interpreted simultaneously in her own replicated voice.
+      </div>
+    </div>
+
+    <div class="section-title">4. Multilingual Gate Interpreter Sample Phrases (gemini-4-live-translate)</div>
+    <div class="photo-card">
+      <p>Switch to the <strong>Gate Interpreter</strong> workspace on open speakers (automatic echo reduction active) and test these sample airport counter lines:</p>
+      <table class="phrase-table">
+        <thead>
+          <tr>
+            <th>Language</th>
+            <th>BCP-47</th>
+            <th>Sample Spoken Phrase</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>German</td>
+            <td><code>de</code></td>
+            <td>Guten Tag, mein Anschlussflug LH401 nach New York wurde wegen Unwetter gestrichen. Wo ist mein Gepäckstück 0220-774910-PRIO?</td>
+          </tr>
+          <tr>
+            <td>Hindi</td>
+            <td><code>hi</code></td>
+            <td>नमस्ते, मेरी फ्रैंकफर्ट से न्यूयॉर्क की फ्लाइट LH401 खराब मौसम के कारण रद्द हो गई है। कृपया मुझे सुबह की अगली फ्लाइट में रीबुक कर दीजिए।</td>
+          </tr>
+          <tr>
+            <td>Spanish</td>
+            <td><code>es</code></td>
+            <td>Buenas tardes, mi vuelo LH401 fue cancelado por tormenta. Aquí tengo mi recibo del hotel Sheraton por doscientos cuarenta y cinco euros.</td>
+          </tr>
+          <tr>
+            <td>Japanese</td>
+            <td><code>ja</code></td>
+            <td>すみません、ニューヨーク行きのLH401便が悪天候で欠航になりました。優先手荷物タグとシェラトンホテルの領収書を確認していただけますか？</td>
+          </tr>
+          <tr>
+            <td>Korean</td>
+            <td><code>ko</code></td>
+            <td>안녕하세요, 뉴욕행 LH401편이 기상 악화로 결항되었습니다. 오전 LH400편 비즈니스 창가 좌석으로 변경할 수 있을까요?</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </body>

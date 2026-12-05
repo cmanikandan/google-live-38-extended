@@ -239,6 +239,33 @@ function initializeRelationalDatabase() {
       'Lufthansa Senator & First Class Lounge Access (Gate Z50)'
     );
   }
+
+  const existingMxRule = db
+    .prepare('SELECT disruption_code FROM eu261_policy_rules WHERE disruption_code = ?')
+    .get('MX12');
+
+  if (!existingMxRule) {
+    db.prepare(`
+      INSERT INTO eu261_policy_rules (
+        disruption_code, regulation_framework, art7_cash_eligible, art7_citation,
+        art7_explanation, art9_care_eligible, art9_citation, art9_max_hotel_eur,
+        art9_meal_voucher_eur, vip_goodwill_voucher_usd, vip_bonus_miles, vip_lounge_access
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      'MX12',
+      'EU Regulation 261/2004 + Star Alliance VIP Disruption Charter',
+      1,
+      'EU261 Article 7(1)(c) Long-Haul (>3,500 km) Statutory Compensation',
+      'Because disruption code MX12 is an unscheduled aircraft technical fault within airline control, the passenger is entitled to €600 statutory cash compensation under Article 7(1)(c).',
+      1,
+      'EU261 Article 9(1)(b) & (c) Mandatory Duty of Care',
+      245.0,
+      45.0,
+      350.0,
+      25000,
+      'Lufthansa Senator & First Class Lounge Access (Gate Z50)'
+    );
+  }
 }
 
 initializeRelationalDatabase();
@@ -349,7 +376,8 @@ export async function queryStarAllianceFlightsFromDb(origin = 'FRA', destination
 }
 
 export async function queryEu261PolicyFromDb(disruptionCode = 'WX84', hotelAmountEur = 245.0) {
-  const code = disruptionCode.toUpperCase().includes('WX') ? 'WX84' : 'WX84';
+  const upper = String(disruptionCode || 'WX84').toUpperCase();
+  const code = upper.includes('MX') || upper.includes('TECH') || upper.includes('MECH') ? 'MX12' : 'WX84';
   const sqlQuery = `SELECT * FROM \`${GCP_PROJECT_ID}.${BQ_DATASET}.eu261_policy_rules\` WHERE disruption_code = '${code}' LIMIT 1`;
   let engineUsed = 'SQLite Relational Engine + BigQuery Mirror (data/concierge_enterprise.db)';
   let rule = null;
@@ -527,8 +555,28 @@ export function getDatabaseSnapshot() {
     sqliteFile: DB_PATH,
     pnrRecords: db.prepare('SELECT * FROM pnr_baggage_records').all(),
     flightInventory: db.prepare('SELECT * FROM star_alliance_flight_inventory').all(),
+    eu261Rules: db.prepare('SELECT * FROM eu261_policy_rules').all(),
     recentTransactions: db
       .prepare('SELECT * FROM rebooking_transactions ORDER BY created_at DESC LIMIT 10')
       .all()
+  };
+}
+
+export function resetDemoPassengerRecord() {
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE pnr_baggage_records
+    SET flight_status = 'CANCELLED',
+        rebooked_flight = NULL,
+        rebooked_seat = NULL,
+        current_bag_location = 'FRA Terminal 1 Automated Priority Vault (Container AKE-44912)',
+        updated_at = ?
+    WHERE pnr = 'LH8942X'
+  `).run(now);
+  return {
+    ok: true,
+    pnr: 'LH8942X',
+    flight_status: 'CANCELLED',
+    updated_at: now
   };
 }

@@ -89,6 +89,20 @@ async function seedGcpBackend() {
       350.0 AS vip_goodwill_voucher_usd,
       25000 AS vip_bonus_miles,
       'Lufthansa Senator & First Class Lounge Access (Gate Z50)' AS vip_lounge_access
+    UNION ALL
+    SELECT
+      'MX12',
+      'EU Regulation 261/2004 + Star Alliance VIP Disruption Charter',
+      TRUE,
+      'EU261 Article 7(1)(c) Long-Haul (>3,500 km) Statutory Compensation',
+      'Because disruption code MX12 is an unscheduled aircraft technical fault within airline control, the passenger is entitled to €600 statutory cash compensation under Article 7(1)(c).',
+      TRUE,
+      'EU261 Article 9(1)(b) & (c) Mandatory Duty of Care',
+      245.0,
+      45.0,
+      350.0,
+      25000,
+      'Lufthansa Senator & First Class Lounge Access (Gate Z50)'
   `;
   await bq.query({ query: eu261Query, labels: { datacloud: 'jetski' } });
   console.log(`✅ Seeded table: ${projectId}.${datasetId}.eu261_policy_rules`);
